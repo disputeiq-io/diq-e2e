@@ -4,6 +4,9 @@ import { SidebarPage } from '../pages/SidebarPage';
 
 const ALPHA_TENANT_ID = '11111111-1111-1111-1111-111111111111';
 const BETA_TENANT_ID = '22222222-2222-2222-2222-222222222222';
+const ALPHA_SEED_REF = /^(NET-ALPHA-9042|VROL-DEMO-2026-1001)$/;
+const ALPHA_SAAS_REF = /^(NET-ALPHA-9044|VROL-DEMO-2026-1003)$/;
+const BETA_SEED_REF = /^(NET-BETA-3310|VROL-DEMO-2026-2001)$/;
 
 test.describe('Tenant Isolation and Queue Filtering', () => {
   test('isolates Alpha and Beta tenant queues and supports status/search filtering', async ({
@@ -12,23 +15,23 @@ test.describe('Tenant Isolation and Queue Filtering', () => {
     const sidebar = new SidebarPage(appPage);
     const queue = new QueuePage(appPage);
 
-    await expect(queue.disputeButton('NET-ALPHA-9042')).toBeVisible();
-    await expect(queue.disputeButton('NET-BETA-3310')).toBeHidden();
+    await expect(queue.disputeButton(ALPHA_SEED_REF)).toBeVisible();
+    await expect(queue.disputeButton(BETA_SEED_REF)).toBeHidden();
 
-    await queue.search('Grand Horizon');
-    await expect(queue.disputeButton('NET-ALPHA-9045')).toBeVisible();
-    await expect(queue.disputeButton('NET-ALPHA-9042')).toBeHidden();
+    await queue.search('StreamLine');
+    await expect(queue.disputeButton(ALPHA_SAAS_REF)).toBeVisible();
+    await expect(queue.disputeButton(ALPHA_SEED_REF)).toBeHidden();
 
     await queue.search('');
-    await queue.filterByStatus('FILED');
-    await expect(queue.disputeButton('NET-ALPHA-9045')).toBeVisible();
+    await queue.filterByStatus('EVIDENCE_COLLECTION');
+    await expect(queue.disputeButton(ALPHA_SAAS_REF)).toBeVisible();
 
     await queue.filterByStatus('ALL');
     await sidebar.selectTenant(BETA_TENANT_ID);
-    await expect(queue.disputeButton('NET-BETA-3310')).toBeVisible();
-    await expect(queue.disputeButton('NET-ALPHA-9042')).toBeHidden();
+    await expect(queue.disputeButton(BETA_SEED_REF)).toBeVisible();
+    await expect(queue.disputeButton(ALPHA_SEED_REF)).toBeHidden();
 
     await sidebar.selectTenant(ALPHA_TENANT_ID);
-    await expect(queue.disputeButton('NET-ALPHA-9042')).toBeVisible();
+    await expect(queue.disputeButton(ALPHA_SEED_REF)).toBeVisible();
   });
 });

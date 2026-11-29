@@ -33,10 +33,6 @@ test.describe('AI Triage, Editable Representment Diff, and Human Decision (RESPO
     await sidebar.navigateTo(/AI Triage & Copilot/i);
     await aiTriage.runTriageButton.click();
     await expect(appPage.getByText(/Decision: RECOMMEND_REPRESENTMENT/)).toBeVisible();
-
-    if (await aiTriage.advanceToReviewButton.isVisible()) {
-      await aiTriage.advanceToReviewButton.click();
-    }
     await expect(sidebar.lifecycleStepper).toContainText('Current State: AWAITING_REVIEW');
 
     await aiTriage.draftEditor.fill(
@@ -61,9 +57,6 @@ test.describe('AI Triage, Editable Representment Diff, and Human Decision (RESPO
 
     await queue.reviewDispute(acceptRef);
     await aiTriage.runTriageButton.click();
-    if (await aiTriage.advanceToReviewButton.isVisible()) {
-      await aiTriage.advanceToReviewButton.click();
-    }
     await expect(sidebar.lifecycleStepper).toContainText('Current State: AWAITING_REVIEW');
     await aiTriage.acceptLiabilityButton.click();
     await expect(sidebar.lifecycleStepper).toContainText('Current State: ACCEPTED_LIABILITY');

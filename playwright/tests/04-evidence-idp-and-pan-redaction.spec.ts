@@ -15,12 +15,13 @@ test.describe('Evidence IDP and Synthetic PAN Redaction', () => {
 
     await idp.extractButton.click();
 
-    await expect(appPage.getByText(/\*\*\*\*-\*\*\*\*-\*\*\*\*-1111/).first()).toBeVisible();
+    const maskedArticle = appPage.locator('article', { hasText: '****-****-****-1111' }).first();
+    await expect(maskedArticle).toBeVisible();
     await expect(appPage.getByText('4111-1111-1111-1111')).toHaveCount(0);
 
-    const disclosure = appPage.getByText('Show Redacted Text').first();
+    const disclosure = maskedArticle.getByText('Show Redacted Text');
     await expect(disclosure).toBeVisible();
     await disclosure.click();
-    await expect(appPage.locator('details[open] pre').first()).toContainText('****-****-****-1111');
+    await expect(maskedArticle.locator('details[open] pre')).toContainText('****-****-****-1111');
   });
 });

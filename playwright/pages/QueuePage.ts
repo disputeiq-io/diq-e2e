@@ -13,7 +13,7 @@ export class QueuePage {
     this.fileNewDisputeButton = page.getByRole('button', { name: '+ File New Dispute' });
   }
 
-  disputeButton(externalReference: string): Locator {
+  disputeButton(externalReference: string | RegExp): Locator {
     return this.page.getByRole('button', { name: externalReference });
   }
 

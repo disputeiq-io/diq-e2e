@@ -15,7 +15,12 @@ test.describe('Conversational Case Copilot Tab and 3-Tab Events & DLQ Backbone',
     await aiTriage.copilotTab.click();
     await aiTriage.copilotInput.fill('What compelling evidence is still missing for this case?');
     await aiTriage.askCopilotButton.click();
-    await expect(appPage.getByText(/Grounded Copilot guidance/i)).toBeVisible();
+    await expect(
+      appPage.locator('article', { hasText: 'DisputeIQ Case Copilot' }).first(),
+    ).toBeVisible();
+    await expect(
+      appPage.locator('article', { hasText: 'DisputeIQ Case Copilot' }).first(),
+    ).toContainText(/Groundedness:/i);
 
     await sidebar.navigateTo(/Events & DLQ/i);
     await eventsDlq.sendLiveNotificationButton.click();
