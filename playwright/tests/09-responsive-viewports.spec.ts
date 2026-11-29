@@ -63,6 +63,32 @@ test.describe('Responsive Layouts Across Laptop, Full HD, 2K, and 4K Viewports',
         expect(metrics.asideWidth).toBeGreaterThanOrEqual(vp.minSidebarWidth);
         expect(metrics.rootFontPx).toBeGreaterThanOrEqual(vp.minRootFontPx);
       }
+
+      await sidebar.navigateTo(/Triage Queue/i);
+      const queueLayout = await appPage.evaluate(() => {
+        const scroll = document.querySelector('.diq-table-scroll');
+        const footer = document.querySelector('.diq-queue-footer');
+        return {
+          overflowY: scroll ? window.getComputedStyle(scroll).overflowY : '',
+          footerPosition: footer ? window.getComputedStyle(footer).position : '',
+        };
+      });
+      expect(queueLayout.overflowY).toBe('auto');
+      expect(queueLayout.footerPosition).toBe('sticky');
+
+      await sidebar.navigateTo(/File Dispute/i);
+      const textareaStyle = await appPage.evaluate(() => {
+        const ta = document.querySelector('textarea');
+        const form = ta?.closest('form');
+        const taStyle = ta ? window.getComputedStyle(ta) : null;
+        return {
+          resize: taStyle?.resize ?? '',
+          taWidth: ta ? ta.getBoundingClientRect().width : 0,
+          formWidth: form ? form.getBoundingClientRect().width : 0,
+        };
+      });
+      expect(textareaStyle.resize).toBe('vertical');
+      expect(textareaStyle.taWidth).toBeLessThanOrEqual(textareaStyle.formWidth);
     });
   }
 });

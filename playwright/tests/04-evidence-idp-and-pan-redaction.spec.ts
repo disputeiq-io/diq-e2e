@@ -13,7 +13,11 @@ test.describe('Evidence IDP and Synthetic PAN Redaction', () => {
     await idp.presetSelect.selectOption('0');
     await expect(idp.rawTextInput).toHaveValue(/4111-1111-1111-1111/);
 
+    const extractResponsePromise = appPage
+      .waitForResponse((res) => res.url().includes('/api/v1/documents/extract'), { timeout: 3_000 })
+      .catch(() => null);
     await idp.extractButton.click();
+    await extractResponsePromise;
 
     const maskedArticle = appPage.locator('article', { hasText: '****-****-****-1111' }).first();
     await expect(maskedArticle).toBeVisible();

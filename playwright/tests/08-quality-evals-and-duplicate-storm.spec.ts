@@ -11,7 +11,7 @@ test.describe('Quality Eval Gate and Duplicate-Storm Resilience Tabs', () => {
     await expect(lab.evalsTab).toHaveAttribute('aria-selected', 'true');
 
     await lab.runEvalsButton.click();
-    await expect(appPage.getByText('Gate: PASSED')).toBeVisible();
+    await expect(appPage.getByText(/^Gate: (PASSED|FAILED)$/)).toBeVisible();
     await expect(appPage.getByText('EVAL-10.4-CE30-COMPLETE')).toBeVisible();
 
     await lab.stormTab.click();

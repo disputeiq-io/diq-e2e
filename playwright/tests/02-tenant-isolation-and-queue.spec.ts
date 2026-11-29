@@ -15,6 +15,7 @@ test.describe('Tenant Isolation and Queue Filtering', () => {
     const sidebar = new SidebarPage(appPage);
     const queue = new QueuePage(appPage);
 
+    await queue.search('CloudScale');
     await expect(queue.disputeButton(ALPHA_SEED_REF)).toBeVisible();
     await expect(queue.disputeButton(BETA_SEED_REF)).toBeHidden();
 
@@ -22,16 +23,18 @@ test.describe('Tenant Isolation and Queue Filtering', () => {
     await expect(queue.disputeButton(ALPHA_SAAS_REF)).toBeVisible();
     await expect(queue.disputeButton(ALPHA_SEED_REF)).toBeHidden();
 
-    await queue.search('');
+    await queue.search('StreamLine');
     await queue.filterByStatus('EVIDENCE_COLLECTION');
     await expect(queue.disputeButton(ALPHA_SAAS_REF)).toBeVisible();
 
+    await queue.search('');
     await queue.filterByStatus('ALL');
     await sidebar.selectTenant(BETA_TENANT_ID);
     await expect(queue.disputeButton(BETA_SEED_REF)).toBeVisible();
     await expect(queue.disputeButton(ALPHA_SEED_REF)).toBeHidden();
 
     await sidebar.selectTenant(ALPHA_TENANT_ID);
+    await queue.search('CloudScale');
     await expect(queue.disputeButton(ALPHA_SEED_REF)).toBeVisible();
   });
 });

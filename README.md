@@ -1,29 +1,33 @@
 # DisputeIQ End-to-End & Load Verification (`diq-e2e`)
 
-End-to-end Playwright suite (TypeScript + Page Object Model) and k6 idempotency load test for the DisputeIQ platform.
+End-to-end **Playwright** test suite (TypeScript Page Object Model + strict browser/API health checks + multi-resolution viewport assertions) and **k6** idempotency load tests for **DisputeIQ**.
 
-## Prerequisites
+## Playwright Test Coverage
 
-- Node.js 20+
-- Google Chrome installed (configured via `channel: 'chrome'` in `playwright.config.ts`)
-- Either:
-  - **Live Stack (Rancher Desktop K8s):** Deploy `diq-infra\scripts\deploy-k8s.ps1 -Build -Seed` and ensure `http://localhost:5173` serves the gateway-backed app, or
-  - **Standalone UI Preview:** Start `npm run preview -- --port 5173` in `..\diq-web` and run with `-OfflinePreview` (`E2E_OFFLINE_SEED=1`).
+- `01-navigation-and-seed-health.spec.ts`: Option 1 sidebar grouping (`Case Workspace` / `Platform`) and case-scoped `Case Lifecycle Stepper` visibility.
+- `02-tenant-isolation-and-queue.spec.ts`: Tenant isolation (`Issuer Alpha` vs `Acquirer Beta`), status dropdown, and search filtering.
+- `03-file-dispute-and-stepper.spec.ts`: Preset filing intake and one-click advance to `AWAITING_REVIEW`.
+- `04-evidence-idp-and-pan-redaction.spec.ts`: Luhn PAN masking (`****-****-****-1111`) and collapsible redacted text disclosure.
+- `05-policy-rulebook-and-ingest.spec.ts`: Hybrid RAG rulebook search and collapsible tenant playbook ingestion.
+- `06-ai-triage-and-human-decision.spec.ts`: Evidence-backed triage, editable representment diff (`RESPONDED`), and `Accept Liability` (`ACCEPTED_LIABILITY`).
+- `07-copilot-and-events-dlq.spec.ts`: Conversational Case Copilot tab, live SSE notification, Outbox, and DLQ replay.
+- `08-quality-evals-and-duplicate-storm.spec.ts`: Golden AI Eval Gate (`POST /api/v1/agent/evals/run`) and Duplicate-Storm Simulation.
+- `09-responsive-viewports.spec.ts`: Zero horizontal overflow, full-width scaling, scrollable queue footer (`sticky`), and vertical-only textarea containment across `1280×800`, `1920×1080`, `2560×1440`, `2560×1600`, and `3840×2160`.
 
-## Run Playwright E2E Suite
+## Running Tests
 
 ```powershell
 Set-Location D:\Projects\disputeiq\diq-e2e
 npm install
 
-# Against live K8s gateway (http://localhost:5173)
+# Strict gateway mode (live K8s/Docker stack at http://localhost:5173 — zero console/404/5xx errors allowed)
 .\scripts\run-e2e.ps1
 
-# Against standalone Vite preview (local-seed fallback)
+# Standalone Vite preview mode (local-seed fallback)
 .\scripts\run-e2e.ps1 -OfflinePreview
 ```
 
-## Run k6 Idempotency Duplicate-Storm Test
+## k6 Idempotency Duplicate-Storm Load Test
 
 ```powershell
 k6 run -e BASE_URL=http://localhost:5173 .\k6\duplicate-storm-load.js
