@@ -65,16 +65,24 @@ test.describe('Responsive Layouts Across Laptop, Full HD, 2K, and 4K Viewports',
       }
 
       await sidebar.navigateTo(/Triage Queue/i);
+      await expect(appPage.getByRole('button', { name: /Load More/i })).toHaveCount(0);
       const queueLayout = await appPage.evaluate(() => {
         const scroll = document.querySelector('.diq-table-scroll');
+        const tableCard = document.querySelector('.diq-table-card');
         const footer = document.querySelector('.diq-queue-footer');
+        const gapToFooter =
+          tableCard && footer
+            ? footer.getBoundingClientRect().top - tableCard.getBoundingClientRect().bottom
+            : 999;
         return {
           overflowY: scroll ? window.getComputedStyle(scroll).overflowY : '',
           footerPosition: footer ? window.getComputedStyle(footer).position : '',
+          gapToFooter,
         };
       });
       expect(queueLayout.overflowY).toBe('auto');
       expect(queueLayout.footerPosition).toBe('sticky');
+      expect(queueLayout.gapToFooter).toBeLessThanOrEqual(32);
 
       await sidebar.navigateTo(/File Dispute/i);
       const textareaStyle = await appPage.evaluate(() => {
