@@ -1,28 +1,36 @@
 import { expect, test } from '../fixtures/appFixture';
 import { AiTriagePage } from '../pages/AiTriagePage';
+import { EvidenceIdpPage } from '../pages/EvidenceIdpPage';
 import { FileDisputePage } from '../pages/FileDisputePage';
 import { QueuePage } from '../pages/QueuePage';
 import { SidebarPage } from '../pages/SidebarPage';
 
 test.describe('AI Triage, Editable Representment Diff, and Human Decision (RESPONDED / ACCEPTED_LIABILITY)', () => {
-  test('triages case, edits representment draft, submits RESPONDED, and supports Accept Liability', async ({
+  test('triages case with redacted evidence, edits draft, submits RESPONDED, and supports Accept Liability', async ({
     appPage,
   }) => {
     const sidebar = new SidebarPage(appPage);
     const queue = new QueuePage(appPage);
     const fileDispute = new FileDisputePage(appPage);
+    const evidenceIdp = new EvidenceIdpPage(appPage);
     const aiTriage = new AiTriagePage(appPage);
 
     const representRef = `E2E-RESP-${String(Date.now()).slice(-6)}`;
     const acceptRef = `E2E-ACPT-${String(Date.now()).slice(-6)}`;
 
-    // Flow A: File -> Review Case -> Run Triage -> Advance -> Edit Draft -> Approve & Submit Representment
+    // Flow A: File -> Attach Redacted Evidence -> Run Triage -> Advance -> Edit Draft -> Approve & Submit Representment
     await sidebar.navigateTo(/File Dispute/i);
     await fileDispute.presetSelect.selectOption('1');
     await fileDispute.externalReferenceInput.fill(representRef);
     await fileDispute.submitButton.click();
 
-    await queue.reviewDispute(representRef);
+    await queue.disputeButton(representRef).click();
+    await sidebar.navigateTo(/Evidence IDP/i);
+    await evidenceIdp.loadSampleReceiptButton.click();
+    await evidenceIdp.extractButton.click();
+    await expect(appPage.getByText(/\*\*\*\*-\*\*\*\*-\*\*\*\*-1111/).first()).toBeVisible();
+
+    await sidebar.navigateTo(/AI Triage & Copilot/i);
     await aiTriage.runTriageButton.click();
     await expect(appPage.getByText(/Decision: RECOMMEND_REPRESENTMENT/)).toBeVisible();
 
