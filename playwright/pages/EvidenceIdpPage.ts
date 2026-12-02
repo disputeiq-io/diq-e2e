@@ -18,4 +18,8 @@ export class EvidenceIdpPage {
     this.rawTextInput = page.getByLabel(/Raw Receipt \/ Evidence Text/i);
     this.extractButton = page.getByRole('button', { name: 'Extract & Redact Evidence' });
   }
+
+  redactedArticle(maskFragment: string): Locator {
+    return this.page.locator('article', { hasText: maskFragment }).first();
+  }
 }

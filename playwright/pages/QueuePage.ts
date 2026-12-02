@@ -6,6 +6,10 @@ export class QueuePage {
   readonly searchInput: Locator;
   readonly fileNewDisputeButton: Locator;
   readonly openEvidenceIdpButton: Locator;
+  readonly scrollContainer: Locator;
+  readonly tableFooter: Locator;
+  readonly tableRows: Locator;
+  readonly rowRefButtons: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -13,6 +17,10 @@ export class QueuePage {
     this.searchInput = page.getByLabel('Search Queue');
     this.fileNewDisputeButton = page.getByRole('button', { name: '+ File New Dispute' });
     this.openEvidenceIdpButton = page.getByRole('button', { name: /Open Evidence IDP/i });
+    this.scrollContainer = page.locator('.diq-table-scroll');
+    this.tableFooter = page.locator('.diq-table-footer');
+    this.tableRows = page.locator('tbody tr');
+    this.rowRefButtons = page.locator('tbody tr td:first-child button');
   }
 
   disputeButton(externalReference: string | RegExp): Locator {

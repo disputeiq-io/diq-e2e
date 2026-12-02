@@ -1,5 +1,4 @@
-import type { Locator, Page, Response } from '@playwright/test';
-
+import { clickAndAwaitApi, waitForReactCommit } from '../fixtures/apiHelpers';
 import { expect, test } from '../fixtures/appFixture';
 import { AiTriagePage } from '../pages/AiTriagePage';
 import { EvidenceIdpPage } from '../pages/EvidenceIdpPage';
@@ -10,62 +9,25 @@ import { SidebarPage } from '../pages/SidebarPage';
 
 const OFFLINE_SEED_MODE = process.env.E2E_OFFLINE_SEED === '1';
 
-interface DisputeSummary {
-  readonly id?: string;
-  readonly externalReference?: string;
-}
-
 interface DisputeListPayload {
-  readonly items?: readonly DisputeSummary[];
+  readonly items?: ReadonlyArray<{
+    readonly id: string;
+    readonly externalReference: string;
+  }>;
   readonly nextCursor?: string | null;
   readonly hasMore?: boolean;
   readonly totalCount?: number;
 }
 
-async function clickAndAwaitApi(
-  page: Page,
-  trigger: Locator,
-  urlSubstring: string,
-  method: 'POST' | 'PATCH',
-): Promise<Response | null> {
-  if (OFFLINE_SEED_MODE) {
-    await trigger.click();
-    return null;
-  }
-  const [response] = await Promise.all([
-    page.waitForResponse(
-      (res) => res.url().includes(urlSubstring) && res.request().method() === method,
-    ),
-    trigger.click(),
-  ]);
-  expect(
-    response.ok(),
-    `Expected ${method} ${urlSubstring} to succeed, got HTTP ${String(response.status())}`,
-  ).toBe(true);
-  return response;
-}
-
-async function waitForReactCommit(page: Page): Promise<void> {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            resolve();
-          });
-        });
-      }),
-  );
-}
-
 test.describe('Cursor Pagination, Server Search, and Persisted Review Audit', () => {
+  test.skip(
+    OFFLINE_SEED_MODE,
+    'Requires live Postgres keyset cursor pagination and recommendation_review persistence',
+  );
+
   test('loads keyset cursor page 1, appends unique page 2 on scroll, and searches past page 1 on server', async ({
     appPage,
   }) => {
-    if (OFFLINE_SEED_MODE) {
-      test.skip(true, 'Requires live Postgres keyset cursor backend');
-    }
-
     const sidebar = new SidebarPage(appPage);
     const queue = new QueuePage(appPage);
     const qualityLab = new QualityLabPage(appPage);
@@ -114,22 +76,19 @@ test.describe('Cursor Pagination, Server Search, and Persisted Review Audit', ()
     expect(page1Meta.nextCursor).toBeTruthy();
     expect((page1Meta.items ?? []).length).toBe(25);
 
-    const tableFooter = appPage.locator('.diq-table-footer');
-    await expect(tableFooter).toContainText(`Showing 25 of ${String(totalCount)} cases`);
-
-    const rows = appPage.locator('tbody tr');
-    await expect(rows).toHaveCount(25);
-    const initialRefs = await appPage.locator('tbody tr td:first-child button').allInnerTexts();
+    await expect(queue.tableFooter).toContainText(`Showing 25 of ${String(totalCount)} cases`);
+    await expect(queue.tableRows).toHaveCount(25);
+    const initialRefs = await queue.rowRefButtons.allInnerTexts();
     expect(initialRefs).toHaveLength(25);
 
     const [page2Response] = await Promise.all([
       appPage.waitForResponse(
         (res) =>
           res.url().includes('/api/v1/disputes') &&
-          res.url().includes('cursor=') &&
+          new URL(res.url()).searchParams.has('cursor') &&
           res.request().method() === 'GET',
       ),
-      appPage.locator('.diq-table-scroll').evaluate((el) => {
+      queue.scrollContainer.evaluate((el) => {
         el.scrollTop = el.scrollHeight;
       }),
     ]);
@@ -144,30 +103,46 @@ test.describe('Cursor Pagination, Server Search, and Persisted Review Audit', ()
     await waitForReactCommit(appPage);
 
     const expectedAfterPage2 = Math.min(25 + page2Items.length, totalCount);
-    await expect(rows).toHaveCount(expectedAfterPage2);
-    const newCount = await rows.count();
+    await expect(queue.tableRows).toHaveCount(expectedAfterPage2);
+    const newCount = await queue.tableRows.count();
     expect(newCount).toBeGreaterThan(25);
-    await expect(tableFooter).toContainText(
+    await expect(queue.tableFooter).toContainText(
       `Showing ${String(newCount)} of ${String(totalCount)} cases`,
     );
 
-    const allRefs = await appPage.locator('tbody tr td:first-child button').allInnerTexts();
+    const allRefs = await queue.rowRefButtons.allInnerTexts();
     expect(allRefs).toHaveLength(newCount);
     expect(new Set(allRefs).size).toBe(allRefs.length);
 
-    const seedProbeRes = await appPage.request.get('/api/v1/disputes?q=CloudScale', {
-      headers: { Authorization: 'Bearer dev-token-alpha' },
-    });
-    expect(seedProbeRes.ok()).toBe(true);
-    const seedProbePayload = (await seedProbeRes.json()) as DisputeListPayload;
-    const pastPage1Ref = seedProbePayload.items?.[0]?.externalReference ?? 'VROL-DEMO-2026-1001';
-    expect(initialRefs).not.toContain(pastPage1Ref);
+    const pastPage1Ref =
+      page2Items.find((item) => !initialRefs.includes(item.externalReference))?.externalReference ??
+      '';
+    expect(pastPage1Ref).not.toBe('');
+
+    // Reload /queue to reset browser state strictly to page 1 (25 rows) before verifying server search
+    const [reloadPage1Res] = await Promise.all([
+      appPage.waitForResponse(
+        (res) =>
+          res.url().includes('/api/v1/disputes') &&
+          new URL(res.url()).searchParams.get('limit') === '25' &&
+          !new URL(res.url()).searchParams.has('cursor') &&
+          res.request().method() === 'GET',
+      ),
+      appPage.reload(),
+    ]);
+    expect(
+      reloadPage1Res.ok(),
+      `Expected reload GET /api/v1/disputes?limit=25 to succeed, got HTTP ${String(reloadPage1Res.status())}`,
+    ).toBe(true);
+    await waitForReactCommit(appPage);
+    await expect(queue.tableRows).toHaveCount(25);
+    await expect(queue.disputeButton(pastPage1Ref)).toHaveCount(0);
 
     const [searchResponse] = await Promise.all([
       appPage.waitForResponse(
         (res) =>
           res.url().includes('/api/v1/disputes') &&
-          res.url().includes(`q=${pastPage1Ref}`) &&
+          new URL(res.url()).searchParams.get('q') === pastPage1Ref &&
           res.request().method() === 'GET',
       ),
       queue.search(pastPage1Ref),
@@ -183,10 +158,6 @@ test.describe('Cursor Pagination, Server Search, and Persisted Review Audit', ()
     appPage,
   }) => {
     test.slow();
-
-    if (OFFLINE_SEED_MODE) {
-      test.skip(true, 'Requires live Postgres recommendation_review persistence');
-    }
 
     const sidebar = new SidebarPage(appPage);
     const queue = new QueuePage(appPage);
@@ -209,7 +180,11 @@ test.describe('Cursor Pagination, Server Search, and Persisted Review Audit', ()
       '/api/v1/disputes',
       'POST',
     );
-    const createdPayload = (await createRes!.json()) as { readonly id?: string };
+    expect(createRes).not.toBeNull();
+    if (createRes === null) {
+      return;
+    }
+    const createdPayload = (await createRes.json()) as { readonly id?: string };
     const caseUuid = createdPayload.id ?? '';
     expect(caseUuid).not.toBe('');
     await waitForReactCommit(appPage);
@@ -220,12 +195,15 @@ test.describe('Cursor Pagination, Server Search, and Persisted Review Audit', ()
       appPage.waitForResponse(
         (res) =>
           res.url().includes('/api/v1/disputes') &&
-          res.url().includes(`q=${caseRef}`) &&
+          new URL(res.url()).searchParams.get('q') === caseRef &&
           res.request().method() === 'GET',
       ),
       queue.search(caseRef),
     ]);
-    expect(searchCaseRes.ok()).toBe(true);
+    expect(
+      searchCaseRes.ok(),
+      `Expected server search GET /api/v1/disputes?q=${caseRef} to succeed, got HTTP ${String(searchCaseRes.status())}`,
+    ).toBe(true);
     await expect(queue.disputeButton(caseRef)).toBeVisible();
     await queue.disputeButton(caseRef).click();
     await queue.openEvidenceIdpButton.click();
@@ -240,21 +218,24 @@ test.describe('Cursor Pagination, Server Search, and Persisted Review Audit', ()
       '/api/v1/documents/extract',
       'POST',
     );
-    await extractRes!.json();
+    expect(extractRes).not.toBeNull();
+    if (extractRes !== null) {
+      await extractRes.json();
+    }
     await waitForReactCommit(appPage);
-    await expect(appPage.locator('article', { hasText: '****-****-****-1111' }).first()).toBeVisible();
+    await expect(evidenceIdp.redactedArticle('****-****-****-1111')).toBeVisible();
 
     await sidebar.navigateTo(/AI Triage & Copilot/i);
     await expect(appPage).toHaveURL(new RegExp(`/cases/${caseUuid}/ai-triage$`));
 
     await clickAndAwaitApi(appPage, aiTriage.runTriageButton, '/api/v1/agent/triage', 'POST');
-    await expect(appPage.getByText(/Decision: RECOMMEND_REPRESENTMENT/)).toBeVisible();
+    await expect(aiTriage.decisionLabel('RECOMMEND_REPRESENTMENT')).toBeVisible();
     await expect(sidebar.lifecycleStepper).toContainText('Current State: AWAITING_REVIEW');
 
     await aiTriage.draftEditor.fill(
       `Edited draft ${persistTag} citing [RULE-VISA-13.1] for ${caseRef} on card 4111-1111-1111-1111.`,
     );
-    await expect(appPage.getByText('Edited by Analyst (Diff Captured)')).toBeVisible();
+    await expect(aiTriage.editedDiffBadge).toBeVisible();
 
     const [reviewRes, patchRes] = await Promise.all([
       appPage.waitForResponse(
@@ -280,13 +261,10 @@ test.describe('Cursor Pagination, Server Search, and Persisted Review Audit', ()
     ).toBe(true);
     await waitForReactCommit(appPage);
 
-    const auditBanner = appPage
-      .locator('div', { hasText: 'Analyst Decision & Feedback Audit:' })
-      .filter({ hasText: 'EDITED_BY_ANALYST' })
-      .last();
-    await expect(auditBanner).toBeVisible();
-    await expect(auditBanner).toContainText('Draft Edited: Yes');
-    await expect(auditBanner).toContainText('Reviewer: analyst.alpha@issuer-alpha.example');
+    await expect(aiTriage.auditBanner).toBeVisible();
+    await expect(aiTriage.auditBanner).toContainText('EDITED_BY_ANALYST');
+    await expect(aiTriage.auditBanner).toContainText('Draft Edited: Yes');
+    await expect(aiTriage.auditBanner).toContainText('Reviewer: analyst.alpha@issuer-alpha.example');
     await expect(sidebar.lifecycleStepper).toContainText('Current State: RESPONDED');
 
     const triageUrl = appPage.url();
@@ -308,10 +286,10 @@ test.describe('Cursor Pagination, Server Search, and Persisted Review Audit', ()
 
     await expect(appPage).toHaveURL(triageUrl);
     await expect(sidebar.lifecycleStepper).toContainText('Current State: RESPONDED');
-    await expect(auditBanner).toBeVisible();
-    await expect(auditBanner).toContainText('EDITED_BY_ANALYST');
-    await expect(auditBanner).toContainText('Draft Edited: Yes');
-    await expect(auditBanner).toContainText('Reviewer: analyst.alpha@issuer-alpha.example');
+    await expect(aiTriage.auditBanner).toBeVisible();
+    await expect(aiTriage.auditBanner).toContainText('EDITED_BY_ANALYST');
+    await expect(aiTriage.auditBanner).toContainText('Draft Edited: Yes');
+    await expect(aiTriage.auditBanner).toContainText('Reviewer: analyst.alpha@issuer-alpha.example');
     await expect(aiTriage.draftEditor).toHaveValue(new RegExp(persistTag));
     await expect(aiTriage.draftEditor).toHaveValue(/\*\*\*\*-\*\*\*\*-\*\*\*\*-1111/);
     await expect(aiTriage.draftEditor).not.toHaveValue(/4111-1111-1111-1111/);
