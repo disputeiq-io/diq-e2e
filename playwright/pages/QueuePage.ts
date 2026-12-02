@@ -10,6 +10,9 @@ export class QueuePage {
   readonly tableFooter: Locator;
   readonly tableRows: Locator;
   readonly rowRefButtons: Locator;
+  readonly slaPills: Locator;
+  readonly amountHeader: Locator;
+  readonly amountSortButton: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -21,6 +24,9 @@ export class QueuePage {
     this.tableFooter = page.locator('.diq-table-footer');
     this.tableRows = page.locator('tbody tr');
     this.rowRefButtons = page.locator('tbody tr td:first-child button');
+    this.slaPills = page.locator('.diq-sla-pill');
+    this.amountHeader = page.locator('th[aria-sort]', { hasText: 'Amount' });
+    this.amountSortButton = this.amountHeader.getByRole('button', { name: /Amount/i });
   }
 
   disputeButton(externalReference: string | RegExp): Locator {

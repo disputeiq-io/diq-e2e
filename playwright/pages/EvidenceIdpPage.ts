@@ -7,6 +7,8 @@ export class EvidenceIdpPage {
   readonly docTypeSelect: Locator;
   readonly fileNameInput: Locator;
   readonly rawTextInput: Locator;
+  readonly fileUploadInput: Locator;
+  readonly checklistSection: Locator;
   readonly extractButton: Locator;
 
   constructor(page: Page) {
@@ -16,6 +18,8 @@ export class EvidenceIdpPage {
     this.docTypeSelect = page.getByLabel('Document Type');
     this.fileNameInput = page.getByLabel('File Name');
     this.rawTextInput = page.getByLabel(/Raw Receipt \/ Evidence Text/i);
+    this.fileUploadInput = page.locator('#evidence-file-upload');
+    this.checklistSection = page.getByRole('region', { name: 'Evidence Completeness Checklist' });
     this.extractButton = page.getByRole('button', { name: 'Extract & Redact Evidence' });
   }
 

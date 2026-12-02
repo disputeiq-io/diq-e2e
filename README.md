@@ -15,6 +15,7 @@ End-to-end **Playwright** test suite (TypeScript Page Object Model + strict brow
 - `09-responsive-viewports.spec.ts`: Zero horizontal overflow, full-width scaling, scrollable queue footer (`sticky`), and vertical-only textarea containment across `1280×800`, `1920×1080`, `2560×1440`, `2560×1600`, and `3840×2160`.
 - `10-routing-favicon-and-full-workflow.spec.ts`: `/favicon.svg` delivery and `<link rel="icon">`, multi-page URL routing (deep links, browser Back/Forward, hard reload), and continuous end-to-end analyst UI workflow from filing through settlement (`WON`), events/DLQ replay, rulebook search, and quality lab evals/duplicate-storm.
 - `11-cursor-pagination-and-persisted-review.spec.ts`: Live Postgres keyset cursor pagination (`GET /api/v1/disputes?limit=25` + scroll-triggered `cursor=` page 2 without duplicates), server-side search past page 1, and persisted analyst draft-diff, PAN scrubbing, and review audit across hard reload.
+- `12-rbac-file-upload-and-ux.spec.ts`: RBAC enforcement (`403` gateway check, sidebar `#role-select` switcher, Team Lead `Mark WON`), presigned file upload (`POST /api/v1/documents/presign` + `POST /api/v1/documents/upload`) with Luhn PAN redaction and Evidence Completeness Checklist updates, plus P1 analyst UX (SLA countdown badges, `Amount` column sort, `/` search shortcut, and persistent Dark/System theme).
 
 ## Running Tests
 
