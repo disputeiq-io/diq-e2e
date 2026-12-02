@@ -25,11 +25,14 @@ async function clickAndAwaitApi(
   }
   const [response] = await Promise.all([
     page.waitForResponse(
-      (res) =>
-        res.url().includes(urlSubstring) && res.request().method() === method && res.ok(),
+      (res) => res.url().includes(urlSubstring) && res.request().method() === method,
     ),
     trigger.click(),
   ]);
+  expect(
+    response.ok(),
+    `Expected ${method} ${urlSubstring} to succeed, got HTTP ${String(response.status())}`,
+  ).toBe(true);
   return response;
 }
 
@@ -153,7 +156,7 @@ test.describe('Routing, Favicon, and Full Analyst Workflow', () => {
     await expect(queue.disputeButton(caseRef)).toBeVisible();
 
     // Stage B: Select Case & Evidence IDP
-    await queue.searchInput.fill(caseRef);
+    await queue.search(caseRef);
     await queue.disputeButton(caseRef).click();
     await queue.openEvidenceIdpButton.click();
 
