@@ -14,6 +14,7 @@ End-to-end **Playwright** test suite (TypeScript Page Object Model + strict brow
 - `08-quality-evals-and-duplicate-storm.spec.ts`: Golden AI Eval Gate (`POST /api/v1/agent/evals/run`) and Duplicate-Storm Simulation.
 - `09-responsive-viewports.spec.ts`: Zero horizontal overflow, full-width scaling, scrollable queue footer (`sticky`), and vertical-only textarea containment across `1280×800`, `1920×1080`, `2560×1440`, `2560×1600`, and `3840×2160`.
 - `10-routing-favicon-and-full-workflow.spec.ts`: `/favicon.svg` delivery and `<link rel="icon">`, multi-page URL routing (deep links, browser Back/Forward, hard reload), and continuous end-to-end analyst UI workflow from filing through settlement (`WON`), events/DLQ replay, rulebook search, and quality lab evals/duplicate-storm.
+- `11-cursor-pagination-and-persisted-review.spec.ts`: Live Postgres keyset cursor pagination (`GET /api/v1/disputes?limit=25` + scroll-triggered `cursor=` page 2 without duplicates), server-side search past page 1, and persisted analyst draft-diff, PAN scrubbing, and review audit across hard reload.
 
 ## Running Tests
 

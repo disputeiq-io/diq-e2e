@@ -1,5 +1,4 @@
-import type { Locator, Page, Response } from '@playwright/test';
-
+import { clickAndAwaitApi, waitForReactCommit } from '../fixtures/apiHelpers';
 import { expect, test } from '../fixtures/appFixture';
 import { AiTriagePage } from '../pages/AiTriagePage';
 import { EvidenceIdpPage } from '../pages/EvidenceIdpPage';
@@ -12,42 +11,6 @@ import { SidebarPage } from '../pages/SidebarPage';
 
 const OFFLINE_SEED_MODE = process.env.E2E_OFFLINE_SEED === '1';
 const SEEDED_ALPHA_FIRST_CASE_ID = 'a1000001-0000-4000-8000-000000000001';
-
-async function clickAndAwaitApi(
-  page: Page,
-  trigger: Locator,
-  urlSubstring: string,
-  method: 'POST' | 'PATCH',
-): Promise<Response | null> {
-  if (OFFLINE_SEED_MODE) {
-    await trigger.click();
-    return null;
-  }
-  const [response] = await Promise.all([
-    page.waitForResponse(
-      (res) => res.url().includes(urlSubstring) && res.request().method() === method,
-    ),
-    trigger.click(),
-  ]);
-  expect(
-    response.ok(),
-    `Expected ${method} ${urlSubstring} to succeed, got HTTP ${String(response.status())}`,
-  ).toBe(true);
-  return response;
-}
-
-async function waitForReactCommit(page: Page): Promise<void> {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            resolve();
-          });
-        });
-      }),
-  );
-}
 
 test.describe('Routing, Favicon, and Full Analyst Workflow', () => {
   test('serves SVG favicon and preserves multi-page URLs across sidebar nav, deep links, Back/Forward, and hard reload', async ({

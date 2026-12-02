@@ -13,6 +13,8 @@ export class AiTriagePage {
   readonly traceDisclosure: Locator;
   readonly copilotInput: Locator;
   readonly askCopilotButton: Locator;
+  readonly editedDiffBadge: Locator;
+  readonly auditBanner: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -31,5 +33,14 @@ export class AiTriagePage {
     });
     this.copilotInput = page.getByLabel('Ask Case Copilot');
     this.askCopilotButton = page.getByRole('button', { name: 'Ask Copilot' });
+    this.editedDiffBadge = page.getByText('Edited by Analyst (Diff Captured)');
+    this.auditBanner = page
+      .locator('div', { hasText: 'Analyst Decision & Feedback Audit:' })
+      .filter({ hasText: /EDITED_BY_ANALYST|ACCEPTED_AS_IS|REJECTED_LIABILITY_ACCEPTED/ })
+      .last();
+  }
+
+  decisionLabel(decision: string): Locator {
+    return this.page.getByText(new RegExp(`Decision: ${decision}`));
   }
 }
