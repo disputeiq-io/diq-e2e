@@ -13,6 +13,7 @@ End-to-end **Playwright** test suite (TypeScript Page Object Model + strict brow
 - `07-copilot-and-events-dlq.spec.ts`: Conversational Case Copilot tab, live SSE notification, Outbox, and DLQ replay.
 - `08-quality-evals-and-duplicate-storm.spec.ts`: Golden AI Eval Gate (`POST /api/v1/agent/evals/run`) and Duplicate-Storm Simulation.
 - `09-responsive-viewports.spec.ts`: Zero horizontal overflow, full-width scaling, scrollable queue footer (`sticky`), and vertical-only textarea containment across `1280×800`, `1920×1080`, `2560×1440`, `2560×1600`, and `3840×2160`.
+- `10-routing-favicon-and-full-workflow.spec.ts`: `/favicon.svg` delivery and `<link rel="icon">`, multi-page URL routing (deep links, browser Back/Forward, hard reload), and continuous end-to-end analyst UI workflow from filing through settlement (`WON`), events/DLQ replay, rulebook search, and quality lab evals/duplicate-storm.
 
 ## Running Tests
 

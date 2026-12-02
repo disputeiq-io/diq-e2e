@@ -7,6 +7,7 @@ export class SidebarPage {
   readonly caseSelect: Locator;
   readonly mtlsBadge: Locator;
   readonly lifecycleStepper: Locator;
+  readonly markWonButton: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -15,6 +16,7 @@ export class SidebarPage {
     this.caseSelect = page.getByLabel('Active Case Context');
     this.mtlsBadge = page.getByRole('status');
     this.lifecycleStepper = page.getByRole('region', { name: 'Case Lifecycle Stepper' });
+    this.markWonButton = this.lifecycleStepper.getByRole('button', { name: 'Mark WON' });
   }
 
   async navigateTo(labelPattern: RegExp | string): Promise<void> {
