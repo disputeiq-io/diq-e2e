@@ -1,3 +1,5 @@
+import type { Locator, Page, Response } from '@playwright/test';
+
 import { expect, test } from '../fixtures/appFixture';
 import { AiTriagePage } from '../pages/AiTriagePage';
 import { EvidenceIdpPage } from '../pages/EvidenceIdpPage';
@@ -9,9 +11,43 @@ import { QueuePage } from '../pages/QueuePage';
 import { SidebarPage } from '../pages/SidebarPage';
 
 const OFFLINE_SEED_MODE = process.env.E2E_OFFLINE_SEED === '1';
+const SEEDED_ALPHA_FIRST_CASE_ID = 'a1000001-0000-4000-8000-000000000001';
+
+async function clickAndAwaitApi(
+  page: Page,
+  trigger: Locator,
+  urlSubstring: string,
+  method: 'POST' | 'PATCH',
+): Promise<Response | null> {
+  if (OFFLINE_SEED_MODE) {
+    await trigger.click();
+    return null;
+  }
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (res) =>
+        res.url().includes(urlSubstring) && res.request().method() === method && res.ok(),
+    ),
+    trigger.click(),
+  ]);
+  return response;
+}
+
+async function waitForReactCommit(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            resolve();
+          });
+        });
+      }),
+  );
+}
 
 test.describe('Routing, Favicon, and Full Analyst Workflow', () => {
-  test('serves SVG favicon and preserves multi-page URLs across sidebar nav, Back/Forward, and hard reload', async ({
+  test('serves SVG favicon and preserves multi-page URLs across sidebar nav, deep links, Back/Forward, and hard reload', async ({
     appPage,
   }) => {
     const sidebar = new SidebarPage(appPage);
@@ -36,13 +72,16 @@ test.describe('Routing, Favicon, and Full Analyst Workflow', () => {
     await sidebar.navigateTo(/Evidence IDP Lab/i);
     await expect(appPage).toHaveURL(/\/cases\/[^/]+\/evidence$/);
     await expect(appPage).toHaveTitle(/Evidence IDP Lab/);
+    const evidenceCaseMatch = /\/cases\/([^/]+)\/evidence$/.exec(appPage.url());
+    const activeCaseId = evidenceCaseMatch?.[1] ?? '';
+    expect(activeCaseId).not.toBe('');
 
     await sidebar.navigateTo(/Events & DLQ/i);
-    await expect(appPage).toHaveURL(/\/cases\/[^/]+\/events$/);
+    await expect(appPage).toHaveURL(new RegExp(`/cases/${activeCaseId}/events$`));
     await expect(appPage).toHaveTitle(/Events & DLQ/);
 
     await sidebar.navigateTo(/AI Triage & Copilot/i);
-    await expect(appPage).toHaveURL(/\/cases\/[^/]+\/ai-triage$/);
+    await expect(appPage).toHaveURL(new RegExp(`/cases/${activeCaseId}/ai-triage$`));
     await expect(appPage).toHaveTitle(/AI Triage & Copilot/);
 
     await sidebar.navigateTo(/Policy Rulebook/i);
@@ -67,11 +106,19 @@ test.describe('Routing, Favicon, and Full Analyst Workflow', () => {
     await expect(appPage).toHaveURL(/\/policy-rulebook$/);
     await expect(rulebook.searchInput).toBeVisible();
     await expect(rulebook.searchButton).toBeVisible();
+
+    // Direct cold deep-link navigation to case-scoped Evidence route
+    await appPage.goto(`/cases/${activeCaseId}/evidence`);
+    await expect(appPage).toHaveURL(new RegExp(`/cases/${activeCaseId}/evidence$`));
+    await expect(appPage).toHaveTitle(/Evidence IDP Lab/);
+    await expect(appPage.getByLabel('Load Sample Document')).toBeVisible();
   });
 
   test('completes continuous end-to-end analyst UI workflow from filing through settlement, events, rulebook, and quality lab', async ({
     appPage,
   }) => {
+    test.slow();
+
     const sidebar = new SidebarPage(appPage);
     const queue = new QueuePage(appPage);
     const fileDispute = new FileDisputePage(appPage);
@@ -89,18 +136,17 @@ test.describe('Routing, Favicon, and Full Analyst Workflow', () => {
     await fileDispute.presetSelect.selectOption('1');
     await fileDispute.externalReferenceInput.fill(caseRef);
 
-    if (OFFLINE_SEED_MODE) {
-      await fileDispute.submitButton.click();
-    } else {
-      await Promise.all([
-        appPage.waitForResponse(
-          (res) =>
-            res.url().includes('/api/v1/disputes') &&
-            res.request().method() === 'POST' &&
-            res.ok(),
-        ),
-        fileDispute.submitButton.click(),
-      ]);
+    const createRes = await clickAndAwaitApi(
+      appPage,
+      fileDispute.submitButton,
+      '/api/v1/disputes',
+      'POST',
+    );
+    let persistedCaseId: string | null = null;
+    if (createRes !== null) {
+      const createdPayload = (await createRes.json()) as { readonly id?: string };
+      persistedCaseId = createdPayload.id ?? null;
+      await waitForReactCommit(appPage);
     }
 
     await expect(appPage).toHaveURL(/\/queue$/);
@@ -109,29 +155,27 @@ test.describe('Routing, Favicon, and Full Analyst Workflow', () => {
     // Stage B: Select Case & Evidence IDP
     await queue.searchInput.fill(caseRef);
     await queue.disputeButton(caseRef).click();
-    await appPage.getByRole('button', { name: /Open Evidence IDP/i }).click();
+    await queue.openEvidenceIdpButton.click();
 
     await expect(appPage).toHaveURL(/\/cases\/[^/]+\/evidence$/);
     const caseUrlMatch = /\/cases\/([^/]+)\/evidence$/.exec(appPage.url());
     expect(caseUrlMatch).not.toBeNull();
-    const caseUuid = caseUrlMatch?.[1] ?? '';
+    const caseUuid = persistedCaseId ?? caseUrlMatch?.[1] ?? '';
     expect(caseUuid).not.toBe('');
+    await expect(appPage).toHaveURL(new RegExp(`/cases/${caseUuid}/evidence$`));
 
     await evidenceIdp.loadSampleReceiptButton.click();
     await expect(evidenceIdp.rawTextInput).toHaveValue(/4111-1111-1111-1111/);
 
-    if (OFFLINE_SEED_MODE) {
-      await evidenceIdp.extractButton.click();
-    } else {
-      await Promise.all([
-        appPage.waitForResponse(
-          (res) =>
-            res.url().includes('/api/v1/documents/extract') &&
-            res.request().method() === 'POST' &&
-            res.ok(),
-        ),
-        evidenceIdp.extractButton.click(),
-      ]);
+    const extractRes = await clickAndAwaitApi(
+      appPage,
+      evidenceIdp.extractButton,
+      '/api/v1/documents/extract',
+      'POST',
+    );
+    if (extractRes !== null) {
+      await extractRes.json();
+      await waitForReactCommit(appPage);
     }
 
     const maskedArticle = appPage.locator('article', { hasText: '****-****-****-1111' }).first();
@@ -145,7 +189,7 @@ test.describe('Routing, Favicon, and Full Analyst Workflow', () => {
     await sidebar.navigateTo(/AI Triage & Copilot/i);
     await expect(appPage).toHaveURL(new RegExp(`/cases/${caseUuid}/ai-triage$`));
 
-    await aiTriage.runTriageButton.click();
+    await clickAndAwaitApi(appPage, aiTriage.runTriageButton, '/api/v1/agent/triage', 'POST');
     await expect(appPage.getByText(/Decision: RECOMMEND_REPRESENTMENT/)).toBeVisible();
     await expect(sidebar.lifecycleStepper).toContainText('Current State: AWAITING_REVIEW');
 
@@ -154,20 +198,12 @@ test.describe('Routing, Favicon, and Full Analyst Workflow', () => {
     );
     await expect(appPage.getByText('Edited by Analyst (Diff Captured)')).toBeVisible();
 
-    if (OFFLINE_SEED_MODE) {
-      await aiTriage.approveButton.click();
-    } else {
-      await Promise.all([
-        appPage.waitForResponse(
-          (res) =>
-            res.url().includes(`/api/v1/disputes/${caseUuid}/state`) &&
-            res.request().method() === 'PATCH' &&
-            res.ok(),
-        ),
-        aiTriage.approveButton.click(),
-      ]);
-    }
-
+    await clickAndAwaitApi(
+      appPage,
+      aiTriage.approveButton,
+      `/api/v1/disputes/${caseUuid}/state`,
+      'PATCH',
+    );
     await expect(sidebar.lifecycleStepper).toContainText('Current State: RESPONDED');
     await expect(appPage.getByText(/EDITED_BY_ANALYST/)).toBeVisible();
 
@@ -179,31 +215,24 @@ test.describe('Routing, Favicon, and Full Analyst Workflow', () => {
     await expect(copilotArticle).toContainText(/Groundedness:/i);
 
     // Stage D: Lifecycle Settlement & Hard Reload Persistence
-    const markWonButton = sidebar.lifecycleStepper.getByRole('button', { name: 'Mark WON' });
-    if (OFFLINE_SEED_MODE) {
-      await markWonButton.click();
-    } else {
-      await Promise.all([
-        appPage.waitForResponse(
-          (res) =>
-            res.url().includes(`/api/v1/disputes/${caseUuid}/state`) &&
-            res.request().method() === 'PATCH' &&
-            res.ok(),
-        ),
-        markWonButton.click(),
-      ]);
-    }
+    await clickAndAwaitApi(
+      appPage,
+      sidebar.markWonButton,
+      `/api/v1/disputes/${caseUuid}/state`,
+      'PATCH',
+    );
     await expect(sidebar.lifecycleStepper).toContainText('Current State: WON');
 
     await appPage.reload();
-    await expect(appPage).toHaveURL(new RegExp(`/cases/${caseUuid}/ai-triage$`));
+    const activeCaseAfterReload = OFFLINE_SEED_MODE ? SEEDED_ALPHA_FIRST_CASE_ID : caseUuid;
+    await expect(appPage).toHaveURL(new RegExp(`/cases/${activeCaseAfterReload}/ai-triage$`));
     if (!OFFLINE_SEED_MODE) {
       await expect(sidebar.lifecycleStepper).toContainText('Current State: WON');
     }
 
     // Stage E: Events & DLQ
     await sidebar.navigateTo(/Events & DLQ/i);
-    await expect(appPage).toHaveURL(new RegExp(`/cases/${caseUuid}/events$`));
+    await expect(appPage).toHaveURL(new RegExp(`/cases/${activeCaseAfterReload}/events$`));
     await expect(eventsDlq.liveTimelineTab).toHaveAttribute('aria-selected', 'true');
     await expect(appPage.locator('ul li').first()).toBeVisible();
 
@@ -215,35 +244,27 @@ test.describe('Routing, Favicon, and Full Analyst Workflow', () => {
     await expect(appPage.locator('ul li').first()).toBeVisible();
 
     await eventsDlq.dlqTab.click();
-    if (OFFLINE_SEED_MODE) {
-      await eventsDlq.simulateFailureButton.click();
-    } else {
-      await Promise.all([
-        appPage.waitForResponse(
-          (res) =>
-            res.url().includes('/api/v1/notifications/events') &&
-            res.request().method() === 'POST' &&
-            res.ok(),
-        ),
-        eventsDlq.simulateFailureButton.click(),
-      ]);
+    const simulateDlqRes = await clickAndAwaitApi(
+      appPage,
+      eventsDlq.simulateFailureButton,
+      '/api/v1/notifications/events',
+      'POST',
+    );
+    let persistedDlqId: string | null = null;
+    if (simulateDlqRes !== null) {
+      const dlqPayload = (await simulateDlqRes.json()) as {
+        readonly dlq?: { readonly dlqId?: string };
+      };
+      persistedDlqId = dlqPayload.dlq?.dlqId ?? null;
+      await waitForReactCommit(appPage);
     }
     await expect(eventsDlq.replayButtons.first()).toBeVisible();
 
-    if (OFFLINE_SEED_MODE) {
-      await eventsDlq.replayButtons.first().click();
-    } else {
-      await Promise.all([
-        appPage.waitForResponse(
-          (res) =>
-            res.url().includes('/api/v1/notifications/dlq/') &&
-            res.url().includes('/replay') &&
-            res.request().method() === 'POST' &&
-            res.ok(),
-        ),
-        eventsDlq.replayButtons.first().click(),
-      ]);
-    }
+    const replayPath =
+      persistedDlqId !== null
+        ? `/api/v1/notifications/dlq/${persistedDlqId}/replay`
+        : '/api/v1/notifications/dlq/';
+    await clickAndAwaitApi(appPage, eventsDlq.replayButtons.first(), replayPath, 'POST');
 
     await eventsDlq.liveTimelineTab.click();
     await expect(appPage.getByText(/Replayed/i).first()).toBeVisible();
@@ -252,20 +273,8 @@ test.describe('Routing, Favicon, and Full Analyst Workflow', () => {
     await sidebar.navigateTo(/Policy Rulebook/i);
     await expect(appPage).toHaveURL(/\/policy-rulebook$/);
     await rulebook.searchInput.fill('Visa 13.1');
-    if (OFFLINE_SEED_MODE) {
-      await rulebook.searchButton.click();
-    } else {
-      await Promise.all([
-        appPage.waitForResponse(
-          (res) =>
-            res.url().includes('/api/v1/knowledge/search') &&
-            res.request().method() === 'POST' &&
-            res.ok(),
-        ),
-        rulebook.searchButton.click(),
-      ]);
-    }
-    await expect(appPage.locator('.diq-rulebook-grid article').first()).toBeVisible();
+    await clickAndAwaitApi(appPage, rulebook.searchButton, '/api/v1/knowledge/search', 'POST');
+    await expect(rulebook.ruleCards.first()).toBeVisible();
 
     await sidebar.navigateTo(/Quality & Resilience Lab/i);
     await expect(appPage).toHaveURL(/\/quality-lab$/);

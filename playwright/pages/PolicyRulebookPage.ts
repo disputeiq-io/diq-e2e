@@ -11,6 +11,7 @@ export class PolicyRulebookPage {
   readonly newTitleInput: Locator;
   readonly newContentInput: Locator;
   readonly submitIngestButton: Locator;
+  readonly ruleCards: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -23,5 +24,6 @@ export class PolicyRulebookPage {
     this.newTitleInput = page.getByLabel('Policy Title');
     this.newContentInput = page.getByLabel('Policy Content');
     this.submitIngestButton = page.getByRole('button', { name: 'Ingest Tenant Policy Chunk' });
+    this.ruleCards = page.locator('.diq-rulebook-grid article');
   }
 }

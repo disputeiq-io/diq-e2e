@@ -5,12 +5,14 @@ export class QueuePage {
   readonly statusFilter: Locator;
   readonly searchInput: Locator;
   readonly fileNewDisputeButton: Locator;
+  readonly openEvidenceIdpButton: Locator;
 
   constructor(page: Page) {
     this.page = page;
     this.statusFilter = page.getByLabel('Filter by Status');
     this.searchInput = page.getByLabel('Search Queue');
     this.fileNewDisputeButton = page.getByRole('button', { name: '+ File New Dispute' });
+    this.openEvidenceIdpButton = page.getByRole('button', { name: /Open Evidence IDP/i });
   }
 
   disputeButton(externalReference: string | RegExp): Locator {
