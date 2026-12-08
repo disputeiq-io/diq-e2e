@@ -15,6 +15,10 @@ export class AiTriagePage {
   readonly askCopilotButton: Locator;
   readonly editedDiffBadge: Locator;
   readonly auditBanner: Locator;
+  readonly downloadVrolJsonButton: Locator;
+  readonly downloadPdfPacketButton: Locator;
+  readonly promoteReviewButton: Locator;
+  readonly promotedReviewButton: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -38,6 +42,10 @@ export class AiTriagePage {
       .locator('div', { hasText: 'Analyst Decision & Feedback Audit:' })
       .filter({ hasText: /EDITED_BY_ANALYST|ACCEPTED_AS_IS|REJECTED_LIABILITY_ACCEPTED/ })
       .last();
+    this.downloadVrolJsonButton = page.getByRole('button', { name: 'Download VROL JSON' });
+    this.downloadPdfPacketButton = page.getByRole('button', { name: 'Download PDF Packet' });
+    this.promoteReviewButton = page.getByRole('button', { name: 'Promote Review to Rulebook' });
+    this.promotedReviewButton = page.getByRole('button', { name: 'Promoted to Rulebook' });
   }
 
   decisionLabel(decision: string): Locator {

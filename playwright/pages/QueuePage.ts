@@ -13,6 +13,11 @@ export class QueuePage {
   readonly slaPills: Locator;
   readonly amountHeader: Locator;
   readonly amountSortButton: Locator;
+  readonly bulkToolbar: Locator;
+  readonly selectAllCheckbox: Locator;
+  readonly bulkAdvanceButton: Locator;
+  readonly exportCsvButton: Locator;
+  readonly exportJsonButton: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -23,10 +28,21 @@ export class QueuePage {
     this.scrollContainer = page.locator('.diq-table-scroll');
     this.tableFooter = page.locator('.diq-table-footer');
     this.tableRows = page.locator('tbody tr');
-    this.rowRefButtons = page.locator('tbody tr td:first-child button');
+    this.rowRefButtons = page.locator('tbody tr td:nth-child(2) button');
     this.slaPills = page.locator('.diq-sla-pill');
     this.amountHeader = page.locator('th[aria-sort]', { hasText: 'Amount' });
     this.amountSortButton = this.amountHeader.getByRole('button', { name: /Amount/i });
+    this.bulkToolbar = page.getByRole('toolbar', { name: 'Bulk Triage and Audit Export' });
+    this.selectAllCheckbox = page.getByRole('checkbox', { name: 'Select all visible disputes' });
+    this.bulkAdvanceButton = this.bulkToolbar.getByRole('button', {
+      name: 'Advance Selected to Awaiting Review',
+    });
+    this.exportCsvButton = this.bulkToolbar.getByRole('button', { name: 'Export CSV' });
+    this.exportJsonButton = this.bulkToolbar.getByRole('button', { name: 'Export JSON' });
+  }
+
+  rowCheckbox(externalReference: string): Locator {
+    return this.page.getByRole('checkbox', { name: `Select ${externalReference}` });
   }
 
   disputeButton(externalReference: string | RegExp): Locator {

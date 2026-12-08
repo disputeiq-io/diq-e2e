@@ -4,6 +4,7 @@ const baseURL = process.env.BASE_URL ?? 'http://localhost:5173';
 
 export default defineConfig({
   testDir: './playwright/tests',
+  globalTeardown: './playwright/global-teardown.ts',
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,

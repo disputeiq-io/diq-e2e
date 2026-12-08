@@ -1,7 +1,7 @@
 {
   "name": "@disputeiq/e2e",
   "version": "0.1.0",
-  "description": "Automated Playwright end-to-end test suite (POM, URL routing/favicon, full workflow & multi-resolution viewport checks) and k6 idempotency load tests for DisputeIQ",
+  "description": "Automated Playwright end-to-end test suite (POM, Analytics & Recovery, VROL/PDF packets, HITL feedback, bulk triage, QA tenant isolation & multi-resolution viewport checks) and k6 idempotency load tests for DisputeIQ",
   "private": true,
   "type": "module",
   "scripts": {
