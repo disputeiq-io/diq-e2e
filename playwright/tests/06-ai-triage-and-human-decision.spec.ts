@@ -36,7 +36,7 @@ test.describe('AI Triage, Editable Representment Diff, and Human Decision (RESPO
     await expect(sidebar.lifecycleStepper).toContainText('Current State: AWAITING_REVIEW');
 
     await aiTriage.draftEditor.fill(
-      `Edited Representment Package for ${representRef} citing [RULE-VISA-13.1] with carrier POD.`,
+      `Edited Representment Package for ${representRef} citing [RULE-CN-13.1] with carrier POD.`,
     );
     await expect(appPage.getByText('Edited by Analyst (Diff Captured)')).toBeVisible();
 

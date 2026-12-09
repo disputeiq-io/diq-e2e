@@ -160,7 +160,7 @@ test.describe('Routing, Favicon, and Full Analyst Workflow', () => {
     await expect(sidebar.lifecycleStepper).toContainText('Current State: AWAITING_REVIEW');
 
     await aiTriage.draftEditor.fill(
-      `Analyst representment rebuttal for ${caseRef} citing [RULE-VISA-13.1] with signed carrier POD.`,
+      `Analyst representment rebuttal for ${caseRef} citing [RULE-CN-13.1] with signed carrier POD.`,
     );
     await expect(appPage.getByText('Edited by Analyst (Diff Captured)')).toBeVisible();
 
@@ -238,7 +238,7 @@ test.describe('Routing, Favicon, and Full Analyst Workflow', () => {
     // Stage F: Policy Rulebook & Quality Lab
     await sidebar.navigateTo(/Policy Rulebook/i);
     await expect(appPage).toHaveURL(/\/policy-rulebook$/);
-    await rulebook.searchInput.fill('Visa 13.1');
+    await rulebook.searchInput.fill('13.1');
     await clickAndAwaitApi(appPage, rulebook.searchButton, '/api/v1/knowledge/search', 'POST');
     await expect(rulebook.ruleCards.first()).toBeVisible();
 

@@ -149,7 +149,7 @@ test.describe('Roadmap P1/P2 Features: Bulk Triage, Packets, HITL, Analytics & Q
     await expect(queue.tableRows.filter({ hasText: 'Awaiting Review' })).toHaveCount(2);
   });
 
-  test('exports redacted VROL JSON and PDF 1.4 packets, promotes HITL review to rulebook, and runs reviewed evals', async ({
+  test('exports redacted Network JSON and PDF 1.4 packets, promotes HITL review to rulebook, and runs reviewed evals', async ({
     appPage,
   }) => {
     test.skip(OFFLINE_SEED_MODE, 'Requires live knowledge, agent review, and eval endpoints');
@@ -216,24 +216,24 @@ test.describe('Roadmap P1/P2 Features: Bulk Triage, Packets, HITL, Analytics & Q
     await expect(sidebar.lifecycleStepper).toContainText('Current State: RESPONDED');
     await expect(aiTriage.auditBanner).toBeVisible();
 
-    // Verify VROL JSON download with zero raw PAN leaks
-    const [vrolDownload] = await Promise.all([
+    // Verify Network JSON download with zero raw PAN leaks
+    const [networkDownload] = await Promise.all([
       appPage.waitForEvent('download'),
-      aiTriage.downloadVrolJsonButton.click(),
+      aiTriage.downloadNetworkJsonButton.click(),
     ]);
-    const vrolPath = await vrolDownload.path();
-    expect(vrolPath).toBeTruthy();
-    if (vrolPath !== null) {
-      const vrolRaw = await readFile(vrolPath, 'utf8');
-      expect(vrolRaw).not.toContain('4111-1111-1111-1111');
-      expect(vrolRaw).not.toContain('4111111111111111');
-      expect(vrolRaw).toContain('****-****-****-1111');
-      const vrolParsed = JSON.parse(vrolRaw) as {
+    const networkPath = await networkDownload.path();
+    expect(networkPath).toBeTruthy();
+    if (networkPath !== null) {
+      const networkRaw = await readFile(networkPath, 'utf8');
+      expect(networkRaw).not.toContain('4111-1111-1111-1111');
+      expect(networkRaw).not.toContain('4111111111111111');
+      expect(networkRaw).toContain('****-****-****-1111');
+      const networkParsed = JSON.parse(networkRaw) as {
         readonly schemaVersion?: string;
         readonly case?: { readonly externalReference?: string };
       };
-      expect(vrolParsed.schemaVersion).toBe('vrol-synth-1.0');
-      expect(vrolParsed.case?.externalReference).toBe(caseRef);
+      expect(networkParsed.schemaVersion).toBe('cardnet-packet-1.0');
+      expect(networkParsed.case?.externalReference).toBe(caseRef);
     }
 
     // Verify PDF 1.4 binary download with valid header, xref, %%EOF, and zero raw PAN leaks

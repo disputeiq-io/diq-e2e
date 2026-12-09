@@ -233,7 +233,7 @@ test.describe('Cursor Pagination, Server Search, and Persisted Review Audit', ()
     await expect(sidebar.lifecycleStepper).toContainText('Current State: AWAITING_REVIEW');
 
     await aiTriage.draftEditor.fill(
-      `Edited draft ${persistTag} citing [RULE-VISA-13.1] for ${caseRef} on card 4111-1111-1111-1111.`,
+      `Edited draft ${persistTag} citing [RULE-CN-13.1] for ${caseRef} on card 4111-1111-1111-1111.`,
     );
     await expect(aiTriage.editedDiffBadge).toBeVisible();
 
