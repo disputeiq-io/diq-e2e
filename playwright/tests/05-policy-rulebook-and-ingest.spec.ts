@@ -15,7 +15,7 @@ test.describe('Policy Rulebook Search and Tenant Playbook Ingest (Option 1)', ()
 
     await rulebook.reasonFilter.selectOption('10.4-CARD-ABSENT-FRAUD');
     await rulebook.searchButton.click();
-    await expect(appPage.getByText(/RULE-VISA-10\.4-CE30/).first()).toBeVisible();
+    await expect(appPage.getByText(/RULE-CN-10\.4-CE30/).first()).toBeVisible();
 
     await rulebook.toggleIngestButton.click();
     await rulebook.newRuleCodeInput.fill(ruleCode);
