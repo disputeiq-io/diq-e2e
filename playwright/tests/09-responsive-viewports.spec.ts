@@ -161,11 +161,22 @@ test.describe('Responsive Layouts Across Laptop, Full HD, 2K, and 4K Viewports',
     await expect(sidebar.aside).toHaveAttribute('data-drawer-open', 'false');
     await expect(sidebar.nav).toBeHidden();
 
-    const mobileQueueOverflow = await appPage.evaluate(() => ({
-      innerWidth: window.innerWidth,
-      scrollWidth: document.documentElement.scrollWidth,
-    }));
-    expect(mobileQueueOverflow.scrollWidth).toBeLessThanOrEqual(mobileQueueOverflow.innerWidth);
+    const mobileQueueMetrics = await appPage.evaluate(() => {
+      const footer = document.querySelector('.diq-queue-footer');
+      const kpiGrid = document.querySelector('.diq-kpi-grid');
+      const kpiCols = kpiGrid
+        ? getComputedStyle(kpiGrid).gridTemplateColumns.split(' ').filter(Boolean).length
+        : 0;
+      return {
+        innerWidth: window.innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        footerPosition: footer ? getComputedStyle(footer).position : '',
+        kpiCols,
+      };
+    });
+    expect(mobileQueueMetrics.scrollWidth).toBeLessThanOrEqual(mobileQueueMetrics.innerWidth);
+    expect(mobileQueueMetrics.footerPosition).toBe('static');
+    expect(mobileQueueMetrics.kpiCols).toBe(2);
 
     await sidebar.drawerToggle.click();
     await expect(sidebar.drawerToggle).toHaveAttribute('aria-expanded', 'true');
