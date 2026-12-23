@@ -2,6 +2,7 @@ import { expect, test } from '../fixtures/appFixture';
 import { QueuePage } from '../pages/QueuePage';
 import { SidebarPage } from '../pages/SidebarPage';
 
+const OFFLINE_SEED_MODE = process.env.E2E_OFFLINE_SEED === '1';
 const ALPHA_TENANT_ID = '11111111-1111-1111-1111-111111111111';
 const BETA_TENANT_ID = '22222222-2222-2222-2222-222222222222';
 const ALPHA_SEED_REF = /^(NET-ALPHA-9042|CN-DEMO-2026-1001)$/;
@@ -24,7 +25,7 @@ test.describe('Tenant Isolation and Queue Filtering', () => {
     await expect(queue.disputeButton(ALPHA_SEED_REF)).toBeHidden();
 
     await queue.search('StreamLine');
-    await queue.filterByStatus('EVIDENCE_COLLECTION');
+    await queue.filterByStatus(OFFLINE_SEED_MODE ? 'AI_TRIAGE' : 'EVIDENCE_COLLECTION');
     await expect(queue.disputeButton(ALPHA_SAAS_REF)).toBeVisible();
 
     await queue.search('');
