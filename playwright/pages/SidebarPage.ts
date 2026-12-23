@@ -2,7 +2,9 @@ import type { Locator, Page } from '@playwright/test';
 
 export class SidebarPage {
   readonly page: Page;
+  readonly aside: Locator;
   readonly heading: Locator;
+  readonly drawerToggle: Locator;
   readonly nav: Locator;
   readonly tenantSelect: Locator;
   readonly roleSelect: Locator;
@@ -15,7 +17,9 @@ export class SidebarPage {
 
   constructor(page: Page) {
     this.page = page;
+    this.aside = page.locator('aside.diq-sidebar');
     this.heading = page.getByRole('heading', { name: 'DisputeIQ' });
+    this.drawerToggle = page.getByRole('button', { name: 'Toggle workspace navigation' });
     this.nav = page.getByRole('navigation', { name: 'Primary Workspace Navigation' });
     this.tenantSelect = page.getByLabel('Active Tenant');
     this.roleSelect = page.locator('#role-select');
